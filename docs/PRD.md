@@ -589,10 +589,10 @@ builder confirms the list against current documentation):
 | Status | Provider codes |
 |---|---|
 | 400 | validation, missing field, too many recipients, too many attachments, every header-related code |
-| 403 | recipient not allowed |
+| 403 | recipient not allowed; sender not verified, reported as `sender_not_allowed` (documented as "Sender address not allowed", see ARCHITECTURE.md) |
 | 413 | content too large |
 | 422 | recipient suppressed |
-| 424 | sender not verified, sender domain not available |
+| 424 | sender domain not available |
 | 429 | rate limit exceeded, daily limit exceeded (and quota wording, case 41) |
 | 502 | delivery failed, any unknown code, no code |
 | 503 | provider internal error |

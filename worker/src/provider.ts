@@ -6,6 +6,11 @@
  * 13 November 2026 (Email Service, "Workers API", error codes):
  * https://developers.cloudflare.com/email-service/api/send-emails/workers-api/
  *
+ * Read again on 4 December 2026: `E_SENDER_NOT_VERIFIED` is documented as
+ * "Sender address not allowed", and the "Send bindings" page says a send
+ * from an address outside `allowed_sender_addresses` fails with it:
+ * https://developers.cloudflare.com/email-service/configuration/send-bindings/
+ *
  * `E_SEND_FAILED` and `E_UNKNOWN` are this gateway's own codes, used when the
  * binding gives no code or one that is not safe to echo. They are not
  * Cloudflare codes.
@@ -32,7 +37,7 @@ export const PROVIDER_STATUS: Readonly<Record<string, number>> = {
   E_RECIPIENT_NOT_ALLOWED: 403,
   E_CONTENT_TOO_LARGE: 413,
   E_RECIPIENT_SUPPRESSED: 422,
-  E_SENDER_NOT_VERIFIED: 424,
+  E_SENDER_NOT_VERIFIED: 403,
   E_SENDER_DOMAIN_NOT_AVAILABLE: 424,
   E_ACCOUNT_SUSPENDED: 424,
   E_RATE_LIMIT_EXCEEDED: 429,
@@ -67,16 +72,26 @@ function isDailyLimit(code: string, message: string): boolean {
   );
 }
 
+// The published code for a From the binding does not allow.
+export const SENDER_NOT_ALLOWED_CODE = "E_SENDER_NOT_VERIFIED";
+
 // Codes whose meaning is documented and specific. Their wording never turns
 // them into `sender_not_allowed`.
-const SPECIFIC_CODES = new Set(Object.keys(PROVIDER_STATUS).filter((code) => code !== "E_VALIDATION_ERROR"));
+const SPECIFIC_CODES = new Set(
+  Object.keys(PROVIDER_STATUS).filter(
+    (code) => code !== "E_VALIDATION_ERROR" && code !== SENDER_NOT_ALLOWED_CODE,
+  ),
+);
 
-// Cloudflare publishes no code for a From the account does not allow. When
-// the binding's error says so in its wording (with no code, the generic
-// validation code, or a code not on the published list), or in a code of its
-// own that names it, it is reported as
-// `sender_not_allowed`. Every other refusal stays a `provider_error`.
+// A From the binding does not allow is reported as `sender_not_allowed`. The
+// published code for it is `E_SENDER_NOT_VERIFIED`. The wording rules below
+// stay as a fallback for an error that says so with no code, the generic
+// validation code, or a code not on the published list, or in a code of its
+// own that names it. Every other refusal stays a `provider_error`.
 function isSenderNotAllowed(code: string, message: string): boolean {
+  if (code === SENDER_NOT_ALLOWED_CODE) {
+    return true;
+  }
   if (SPECIFIC_CODES.has(code)) {
     return false;
   }

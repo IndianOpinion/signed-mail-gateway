@@ -6,6 +6,16 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- A binding refusal with `E_SENDER_NOT_VERIFIED` is now reported as 403
+  `sender_not_allowed` with that code in `provider_code`, not as 424
+  `provider_error`. Cloudflare's documentation, read 4 December 2026,
+  describes the code as "Sender address not allowed" and names it as the
+  error for a From outside `allowed_sender_addresses`. The wording fallback
+  stays. The README now says that the documentation describes only the
+  per-binding sender list, not an account-level one (#5).
+
 ## [0.1.0] - 2026-11-13
 
 ### Added

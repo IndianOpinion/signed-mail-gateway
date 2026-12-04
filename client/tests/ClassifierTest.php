@@ -41,6 +41,8 @@ final class ClassifierTest extends TestCase
         ) {
             yield $code => [$status, ['ok' => false, 'error' => 'provider_error', 'provider_code' => $code], Outcome::UNAVAILABLE];
         }
+        $senderRefusal = ['ok' => false, 'error' => 'sender_not_allowed', 'provider_code' => 'E_SENDER_NOT_VERIFIED'];
+        yield 'sender refusal with its provider code' => [403, $senderRefusal, Outcome::UNAVAILABLE];
         yield 'internal_error 500' => [500, ['ok' => false, 'error' => 'internal_error'], Outcome::UNKNOWN];
         yield 'delivery failed 502' => [502, ['ok' => false, 'error' => 'provider_error', 'provider_code' => 'E_DELIVERY_FAILED'], Outcome::UNKNOWN];
         yield 'send failed 502' => [502, ['ok' => false, 'error' => 'provider_error', 'provider_code' => 'E_SEND_FAILED'], Outcome::UNKNOWN];

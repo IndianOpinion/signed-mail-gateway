@@ -119,9 +119,18 @@ Global functions: `signed_mail_gateway_send_batch()` and
    like), should Cloudflare add one. `provider_code`
    carries the binding's own code, or `E_SEND_FAILED` when it gave none.
    The gateway never invents a Cloudflare-looking code. A documented,
-   specific code (for example `E_SENDER_NOT_VERIFIED`) keeps its own
-   meaning whatever its wording, and every other refusal is a plain
-   `provider_error`. The client classes `sender_not_allowed` as
+   specific code (for example `E_SENDER_DOMAIN_NOT_AVAILABLE`) keeps its
+   own meaning whatever its wording, and every other refusal is a plain
+   `provider_error`.
+   Update, 4 December 2026: the documentation now answers the PRD's
+   question. The error code table describes `E_SENDER_NOT_VERIFIED` as
+   "Sender address not allowed", with the cause "Sender address not in the
+   binding's `allowed_sender_addresses`", and the "Send bindings" page says
+   a send from an address outside that list fails with it. As the PRD asks
+   for a distinct code, it is now mapped to 403 `sender_not_allowed` with
+   `provider_code: "E_SENDER_NOT_VERIFIED"` (it was 424 `provider_error`).
+   The wording rules stay as a fallback. Not yet seen against a live
+   binding: confirming the code on a real refusal needs the account. The client classes `sender_not_allowed` as
    `unavailable`: the message was certainly not sent and the core path may
    still deliver it. Tested in `worker/test/message.test.ts`.
 2. **The binding is account-level (ruling).** A `send_email` binding is not

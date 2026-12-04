@@ -104,7 +104,9 @@ One sending subdomain, `mail.example.org`, with two allowed From addresses set i
 
    **The binding is account-level.** A `send_email` binding is not tied to one domain: it can send from any domain onboarded to Email Sending on the account. **Set the allowed From addresses (here `news@mail.example.org` and `accounts@mail.example.org`) in the Cloudflare dashboard** for the account, not in `wrangler.toml`. Cloudflare then refuses any other address, so even a leaked gateway secret cannot send as an address you did not allow, and changing the list needs no redeploy. The Worker's own domain map and enabled list are a second line, not the only one. Cloudflare also documents an optional per-binding `allowed_sender_addresses = [...]` line in `wrangler.toml` (Email Service, "Send bindings", read 13 November 2026); add it if you want a further restriction, but keep the dashboard setting as the control.
 
-   A refusal for a From the account does not allow comes back as 403 `sender_not_allowed` when Cloudflare's error says so (Cloudflare publishes no dedicated code for it), and as a plain `provider_error` otherwise.
+   Cloudflare's documentation (Email Service, "Send bindings" and the Workers API error codes, read 4 December 2026) describes the per-binding `allowed_sender_addresses` list as the sender restriction, and says a send from an address outside it fails with `E_SENDER_NOT_VERIFIED` ("Sender address not allowed"). It does not describe an account-level list of allowed From addresses. Before you rely on the dashboard setting above, check that your account has it, and add `allowed_sender_addresses` to the binding if it does not.
+
+   A refusal for a From that is not allowed comes back as 403 `sender_not_allowed` with `provider_code` set to Cloudflare's code (`E_SENDER_NOT_VERIFIED`). An error with no code or the generic validation code whose wording says the sender is not allowed is reported the same way. Every other refusal is a plain `provider_error`.
 
 2. **Secret.** Generate 32 random bytes as hex, set it on the Worker, deploy:
 

@@ -471,7 +471,6 @@ describe("provider errors (cases 40 to 42)", () => {
     ["E_RECIPIENT_NOT_ALLOWED", 403],
     ["E_CONTENT_TOO_LARGE", 413],
     ["E_RECIPIENT_SUPPRESSED", 422],
-    ["E_SENDER_NOT_VERIFIED", 424],
     ["E_SENDER_DOMAIN_NOT_AVAILABLE", 424],
     ["E_ACCOUNT_SUSPENDED", 424],
     ["E_RATE_LIMIT_EXCEEDED", 429],
@@ -526,7 +525,7 @@ describe("provider errors (cases 40 to 42)", () => {
       providerCode: "E_SEND_FAILED",
     });
     // A documented, specific code keeps its own meaning whatever the wording.
-    for (const code of ["E_SENDER_NOT_VERIFIED", "E_SENDER_DOMAIN_NOT_AVAILABLE", "E_DELIVERY_FAILED"]) {
+    for (const code of ["E_SENDER_DOMAIN_NOT_AVAILABLE", "E_DELIVERY_FAILED"]) {
       expect(mapProviderError({ code, message: "sender not allowed" })).toMatchObject({
         error: "provider_error",
         providerCode: code,
@@ -547,6 +546,26 @@ describe("provider errors (cases 40 to 42)", () => {
     expect(mapProviderError({ code: "E_SOMETHING_NEW", message: "x" })).toMatchObject({
       status: 502,
       error: "provider_error",
+    });
+  });
+
+  it("T41: the published sender refusal E_SENDER_NOT_VERIFIED gives 403 sender_not_allowed", async () => {
+    // Cloudflare's wording for the code, from the error code table.
+    const h = harness();
+    h.binding.failWith = providerError("E_SENDER_NOT_VERIFIED", "Sender address not allowed");
+    const res = await send(h, message({ from: "other@mail.example.org" }));
+    expect(res.status).toBe(403);
+    expect(await json(res)).toMatchObject({
+      ok: false,
+      error: "sender_not_allowed",
+      provider_code: "E_SENDER_NOT_VERIFIED",
+    });
+    expect(h.binding.calls).toHaveLength(1);
+    // The code decides, whatever the wording.
+    expect(mapProviderError({ code: "E_SENDER_NOT_VERIFIED", message: "refused" })).toMatchObject({
+      status: 403,
+      error: "sender_not_allowed",
+      providerCode: "E_SENDER_NOT_VERIFIED",
     });
   });
 
