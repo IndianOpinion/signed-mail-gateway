@@ -7,7 +7,7 @@ the Worker in `worker/` (TypeScript) and the WordPress client in `client/`
 
 ## Setup
 
-Worker, with Node 20 or later:
+Worker, with Node 22.12 or later:
 
 ```sh
 cd worker
@@ -41,7 +41,7 @@ vendor/bin/phpstan analyse --memory-limit=1G   # level 8
 vendor/bin/phpcs                               # PSR-12
 ```
 
-CI runs all of these on Node 20 and 22 and on PHP 8.1, 8.2 and 8.3. Only
+CI runs all of these on Node 22 and 24 and on PHP 8.1, 8.2 and 8.3. Only
 write PHP that runs on 8.1: no readonly classes, no DNF types, no `true`
 type, no constants in traits.
 
