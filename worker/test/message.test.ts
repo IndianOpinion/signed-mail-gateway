@@ -569,6 +569,28 @@ describe("provider errors (cases 40 to 42)", () => {
     });
   });
 
+  it("sender_not_allowed: the local simulator's wording, and an address with dots in the sentence", () => {
+    // wrangler dev (miniflare) refuses a From outside allowed_sender_addresses this way, with no code.
+    expect(mapProviderError(new Error("email from other@mail.example.org not allowed"))).toMatchObject({
+      status: 403,
+      error: "sender_not_allowed",
+      providerCode: "E_SEND_FAILED",
+      message: "email from [address] not allowed",
+    });
+    // Its recipient refusal is not a sender refusal.
+    expect(mapProviderError(new Error("email to reader@example.com not allowed"))).toMatchObject({
+      status: 502,
+      error: "provider_error",
+    });
+    // The dots in an address no longer end the phrase early.
+    expect(
+      mapProviderError({
+        code: "E_VALIDATION_ERROR",
+        message: "Sender news@mail.example.org is not allowed",
+      }),
+    ).toMatchObject({ status: 403, error: "sender_not_allowed" });
+  });
+
   it("a recipient error that mentions the sender is not taken for sender_not_allowed", () => {
     expect(
       mapProviderError({ code: "E_RECIPIENT_NOT_ALLOWED", message: "sender not allowed to send here" }),

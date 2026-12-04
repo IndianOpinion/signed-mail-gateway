@@ -13,8 +13,11 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `provider_error`. Cloudflare's documentation, read 4 December 2026,
   describes the code as "Sender address not allowed" and names it as the
   error for a From outside `allowed_sender_addresses`. The wording fallback
-  stays. The README now says that the documentation describes only the
-  per-binding sender list, not an account-level one (#5).
+  stays, now reads the masked message (so the dots in an address no longer
+  cut a sentence short) and also matches "email from ... not allowed", the
+  local `wrangler dev` simulator's refusal. The README now says that the
+  documentation describes only the per-binding sender list, not an
+  account-level one (#5).
 
 ## [0.1.0] - 2026-11-13
 

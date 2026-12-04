@@ -129,8 +129,12 @@ Global functions: `signed_mail_gateway_send_batch()` and
    a send from an address outside that list fails with it. As the PRD asks
    for a distinct code, it is now mapped to 403 `sender_not_allowed` with
    `provider_code: "E_SENDER_NOT_VERIFIED"` (it was 424 `provider_error`).
-   The wording rules stay as a fallback. Not yet seen against a live
-   binding: confirming the code on a real refusal needs the account. The client classes `sender_not_allowed` as
+   The wording rules stay as a fallback. They read the masked message, so
+   an address cannot cut a sentence short, and they also match "email from
+   ... not allowed", which is how the local `wrangler dev` simulator
+   (wrangler 4.159.0) refuses a From outside `allowed_sender_addresses`,
+   with no code. Not yet seen against a live binding: confirming the code
+   on a real refusal needs the account. The client classes `sender_not_allowed` as
    `unavailable`: the message was certainly not sent and the core path may
    still deliver it. Tested in `worker/test/message.test.ts`.
 2. **The binding is account-level (ruling).** A `send_email` binding is not

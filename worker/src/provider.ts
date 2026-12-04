@@ -99,9 +99,15 @@ function isSenderNotAllowed(code: string, message: string): boolean {
   if (/^E_SENDER_NOT_(ALLOWED|PERMITTED|AUTHORI[SZ]ED)$/.test(code)) {
     return true;
   }
+  // `message` is the masked text, so an address (dots and all) is one token
+  // and cannot cut the phrase short. "email from <address> not allowed" is
+  // how the local `wrangler dev` simulator refuses a From outside
+  // `allowed_sender_addresses` (no code); its recipient refusal reads
+  // "email to <address> not allowed" and does not match.
   return (
     /allowed_sender_addresses/i.test(message) ||
-    /\bsender\b[^.]{0,60}\bnot\s+(allowed|permitted|authori[sz]ed)\b/i.test(message)
+    /\bsender\b[^.]{0,60}\bnot\s+(allowed|permitted|authori[sz]ed)\b/i.test(message) ||
+    /\bemail\s+from\b[^.]{0,60}\bnot\s+(allowed|permitted|authori[sz]ed)\b/i.test(message)
   );
 }
 
@@ -125,7 +131,7 @@ export function mapProviderError(err: unknown): ProviderFailure {
   if (isDailyLimit(rawCode, rawMessage)) {
     return { status: 429, error: "provider_error", providerCode: DAILY_LIMIT_CODE, message };
   }
-  if (isSenderNotAllowed(rawCode, rawMessage)) {
+  if (isSenderNotAllowed(rawCode, message)) {
     return {
       status: 403,
       error: "sender_not_allowed",

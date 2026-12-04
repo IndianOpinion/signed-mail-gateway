@@ -106,7 +106,7 @@ One sending subdomain, `mail.example.org`, with two allowed From addresses set i
 
    Cloudflare's documentation (Email Service, "Send bindings" and the Workers API error codes, read 4 December 2026) describes the per-binding `allowed_sender_addresses` list as the sender restriction, and says a send from an address outside it fails with `E_SENDER_NOT_VERIFIED` ("Sender address not allowed"). It does not describe an account-level list of allowed From addresses. Before you rely on the dashboard setting above, check that your account has it, and add `allowed_sender_addresses` to the binding if it does not.
 
-   A refusal for a From that is not allowed comes back as 403 `sender_not_allowed` with `provider_code` set to Cloudflare's code (`E_SENDER_NOT_VERIFIED`). An error with no code or the generic validation code whose wording says the sender is not allowed is reported the same way. Every other refusal is a plain `provider_error`.
+   A refusal for a From that is not allowed comes back as 403 `sender_not_allowed` with `provider_code` set to Cloudflare's code (`E_SENDER_NOT_VERIFIED`). An error with no code or the generic validation code whose wording says the sender is not allowed is reported the same way; that covers the local `wrangler dev` simulator, which enforces `allowed_sender_addresses` and refuses with "email from ... not allowed" and no code. Every other refusal is a plain `provider_error`.
 
 2. **Secret.** Generate 32 random bytes as hex, set it on the Worker, deploy:
 
