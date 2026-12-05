@@ -6,6 +6,13 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- `npx wrangler dev --local` starts again. The entry module exported the
+  string `NONCE_STORE_NAME`, and workerd refuses to boot when a named export
+  is not a function or a class. It and `ROUTES` are now module-private, and
+  a test (T69) checks every named export of the entry module (#9).
+
 ## [0.1.0] - 2026-11-13
 
 ### Added
