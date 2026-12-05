@@ -591,10 +591,10 @@ builder confirms the list against current documentation):
 | Status | Provider codes |
 |---|---|
 | 400 | validation, missing field, too many recipients, too many attachments, every header-related code |
-| 403 | recipient not allowed |
+| 403 | recipient not allowed; sender not verified, reported as `sender_not_allowed` (documented as "Sender address not allowed", see ARCHITECTURE.md) |
 | 413 | content too large |
 | 422 | recipient suppressed |
-| 424 | sender not verified, sender domain not available |
+| 424 | sender domain not available |
 | 429 | rate limit exceeded, daily limit exceeded (and quota wording, case 41) |
 | 502 | delivery failed, any unknown code, no code |
 | 503 | provider internal error |
@@ -904,6 +904,7 @@ WordPress functions.
 | T66 Batch where one message fails still returns 200 with `sent` less than `n`; a binding that throws is called once, never retried | 53, 59 |
 | T67 A secret with non-ASCII characters verifies when both sides use its UTF-8 bytes | 97 |
 | T68 A single `to` string with a comma gives 400 `bad_recipient` | 98 |
+| T69 Every runtime named export of the entry module is a function or a class, so `wrangler dev --local` can start (workerd reads each named export as an entrypoint) | section 12.3 |
 
 ### 12.2 WordPress client
 

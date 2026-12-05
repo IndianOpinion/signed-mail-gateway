@@ -128,6 +128,25 @@ describe("batch (cases 49 to 54)", () => {
     expect(failedCalls).toHaveLength(1);
   });
 
+  it("T41: a sender refusal inside a batch is reported per message as 403 sender_not_allowed", async () => {
+    const h = harness();
+    h.binding.failWhen = (m) =>
+      m.subject === "refused"
+        ? providerError("E_SENDER_NOT_VERIFIED", "Sender address not allowed")
+        : undefined;
+    const res = await batch(h, { messages: [message({ subject: "ok" }), message({ subject: "refused" })] });
+    expect(res.status).toBe(200);
+    const body = await json(res);
+    expect(body).toMatchObject({ n: 2, sent: 1 });
+    const results = body.results as Record<string, unknown>[];
+    expect(results[1]).toMatchObject({
+      ok: false,
+      status: 403,
+      error: "sender_not_allowed",
+      provider_code: "E_SENDER_NOT_VERIFIED",
+    });
+  });
+
   it("a batch spends one nonce: the same request again gives 409", async () => {
     const h = harness();
     const req = await signedRequest({ path: "/v1/batch", body: JSON.stringify({ messages: many(2) }) });

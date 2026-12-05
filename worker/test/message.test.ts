@@ -64,13 +64,14 @@ describe("sender domains (cases 23 to 27)", () => {
       const name = /^name = "([A-Z0-9_]+)"$/m.exec(body)?.[1];
       expect(name).toBeDefined();
       expect(named.has(name ?? "")).toBe(true);
-      // Allowed senders are set in the dashboard; no binding is tied to a
-      // destination list, and no address is hard-coded as live config.
+      // No binding is tied to a destination list, and no address is
+      // hard-coded as live config: the sender list is the operator's to fill in.
       expect(body).not.toMatch(/^allowed_destination_addresses/m);
       expect(body).not.toMatch(/^destination_address/m);
       expect(body).not.toMatch(/^allowed_sender_addresses/m);
     }
-    expect(wranglerToml).toMatch(/dashboard/);
+    // The documented sender control is shown, commented out, with a placeholder.
+    expect(wranglerToml).toMatch(/^#\s+allowed_sender_addresses = \["<[^>]+>"\]$/m);
   });
 
   it("T64: top-level keys in wrangler.toml come before the first table", () => {
@@ -471,7 +472,6 @@ describe("provider errors (cases 40 to 42)", () => {
     ["E_RECIPIENT_NOT_ALLOWED", 403],
     ["E_CONTENT_TOO_LARGE", 413],
     ["E_RECIPIENT_SUPPRESSED", 422],
-    ["E_SENDER_NOT_VERIFIED", 424],
     ["E_SENDER_DOMAIN_NOT_AVAILABLE", 424],
     ["E_ACCOUNT_SUSPENDED", 424],
     ["E_RATE_LIMIT_EXCEEDED", 429],
@@ -526,7 +526,7 @@ describe("provider errors (cases 40 to 42)", () => {
       providerCode: "E_SEND_FAILED",
     });
     // A documented, specific code keeps its own meaning whatever the wording.
-    for (const code of ["E_SENDER_NOT_VERIFIED", "E_SENDER_DOMAIN_NOT_AVAILABLE", "E_DELIVERY_FAILED"]) {
+    for (const code of ["E_SENDER_DOMAIN_NOT_AVAILABLE", "E_DELIVERY_FAILED"]) {
       expect(mapProviderError({ code, message: "sender not allowed" })).toMatchObject({
         error: "provider_error",
         providerCode: code,
@@ -548,6 +548,114 @@ describe("provider errors (cases 40 to 42)", () => {
       status: 502,
       error: "provider_error",
     });
+  });
+
+  it("T41: the published sender refusal E_SENDER_NOT_VERIFIED gives 403 sender_not_allowed", async () => {
+    // Cloudflare's wording for the code, from the error code table.
+    const h = harness();
+    h.binding.failWith = providerError("E_SENDER_NOT_VERIFIED", "Sender address not allowed");
+    const res = await send(h, message({ from: "other@mail.example.org" }));
+    expect(res.status).toBe(403);
+    expect(await json(res)).toMatchObject({
+      ok: false,
+      error: "sender_not_allowed",
+      provider_code: "E_SENDER_NOT_VERIFIED",
+    });
+    expect(h.binding.calls).toHaveLength(1);
+    // The code decides, whatever the wording.
+    expect(mapProviderError({ code: "E_SENDER_NOT_VERIFIED", message: "refused" })).toMatchObject({
+      status: 403,
+      error: "sender_not_allowed",
+      providerCode: "E_SENDER_NOT_VERIFIED",
+    });
+  });
+
+  it("sender_not_allowed: the local simulator's wording, and an address with dots in the sentence", () => {
+    // wrangler dev (miniflare) refuses a From outside allowed_sender_addresses this way, with no code.
+    expect(mapProviderError(new Error("email from other@mail.example.org not allowed"))).toMatchObject({
+      status: 403,
+      error: "sender_not_allowed",
+      providerCode: "E_SEND_FAILED",
+      message: "email from [address] not allowed",
+    });
+    // Its recipient refusal is not a sender refusal.
+    expect(mapProviderError(new Error("email to reader@example.com not allowed"))).toMatchObject({
+      status: 502,
+      error: "provider_error",
+    });
+    // The dots in an address no longer end the phrase early.
+    expect(
+      mapProviderError({
+        code: "E_VALIDATION_ERROR",
+        message: "Sender news@mail.example.org is not allowed",
+      }),
+    ).toMatchObject({ status: 403, error: "sender_not_allowed" });
+  });
+
+  // The wording rules read the address-masked message before it is cut to 300
+  // characters, and the "email from" rule takes only the simulator's exact form.
+  // Rows cover Latin, Devanagari and CJK text; the rules are English-only, so a
+  // non-English refusal stays a provider_error.
+  const pad = (unit: string, n: number) => Array.from({ length: n }, () => unit).join("");
+  it.each([
+    ["simulator form", "", "email from other@mail.example.org not allowed", "sender_not_allowed"],
+    [
+      "simulator form, trailing full stop",
+      "",
+      "Email from other@mail.example.org not allowed.",
+      "sender_not_allowed",
+    ],
+    ["simulator recipient form", "", "email to reader@example.com not allowed", "provider_error"],
+    [
+      "broad 'email from' sentence, no code",
+      "",
+      "Email from this account is not allowed while sending is paused",
+      "provider_error",
+    ],
+    [
+      "'email from' inside a longer Latin sentence",
+      "",
+      "Refused: email from a@b.example not allowed",
+      "provider_error",
+    ],
+    [
+      "sender wording after 300 Latin characters",
+      "E_VALIDATION_ERROR",
+      `${pad("x", 320)}. Sender news@mail.example.org is not allowed`,
+      "sender_not_allowed",
+    ],
+    [
+      "sender wording after 300 Devanagari characters",
+      "E_VALIDATION_ERROR",
+      `${pad("क", 320)}. Sender news@mail.example.org is not allowed`,
+      "sender_not_allowed",
+    ],
+    [
+      "sender wording after 300 CJK characters",
+      "",
+      `${pad("邮", 320)}. Sender news@mail.example.org is not allowed`,
+      "sender_not_allowed",
+    ],
+    ["Devanagari refusal", "", "प्रेषक news@mail.example.org की अनुमति नहीं है", "provider_error"],
+    ["CJK refusal", "", "发件人 news@mail.example.org 不被允许", "provider_error"],
+    [
+      "CJK text then the simulator form",
+      "",
+      "邮件 email from news@mail.example.org not allowed",
+      "provider_error",
+    ],
+    [
+      "non-ASCII address in Latin wording",
+      "",
+      "Sender 发件人@例子.中国 is not allowed",
+      "sender_not_allowed",
+    ],
+  ])("sender wording table: %s", (_name, code, text, want) => {
+    const err = code ? { code, message: text } : new Error(text);
+    const got = mapProviderError(err);
+    expect(got.error).toBe(want);
+    expect(Array.from(got.message).length).toBeLessThanOrEqual(300);
+    expect(got.message).not.toMatch(/@mail\.example\.org|@例子/);
   });
 
   it("a recipient error that mentions the sender is not taken for sender_not_allowed", () => {

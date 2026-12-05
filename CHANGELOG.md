@@ -6,8 +6,28 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- A binding refusal with `E_SENDER_NOT_VERIFIED` is now reported as 403
+  `sender_not_allowed` with that code in `provider_code`, not as 424
+  `provider_error`. Cloudflare's documentation, read 4 December 2026,
+  describes the code as "Sender address not allowed" and names it as the
+  error for a From outside `allowed_sender_addresses`. The wording fallback
+  stays, now reads the address-masked message at full length (so the dots
+  in an address no longer cut a sentence short, and wording after the
+  300-character reply limit still counts) and also matches exactly "email
+  from <address> not allowed", the local `wrangler dev` simulator's
+  refusal. The README now presents the per-binding
+  `allowed_sender_addresses` list as the documented sender control (the
+  documentation describes no account-level list), and the sample
+  `wrangler.toml` shows it commented out with a placeholder (#5).
+
 ### Fixed
 
+- `npx wrangler dev --local` starts again. The entry module exported the
+  string `NONCE_STORE_NAME`, and workerd refuses to boot when a named export
+  is not a function or a class. It and `ROUTES` are now module-private, and
+  a test (T69) checks every named export of the entry module (#9).
 - Three Email Sending error codes that Cloudflare's documentation lists
   (page dated 30 November 2026) were unknown to the Worker and came back as
   502 `provider_error`, which the client read as `unknown` (may have been

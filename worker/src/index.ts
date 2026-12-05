@@ -10,11 +10,16 @@ import { VERSION } from "./version";
 export { NonceStore } from "./nonce-store";
 export type { Env } from "./config";
 
-export const ROUTES = ["/v1/send", "/v1/batch", "/v1/check"] as const;
+// Every runtime named export of this entry module must be a function or a
+// class. In the module Worker format workerd reads each named export as an
+// entrypoint and refuses to start on a string (`wrangler dev` fails with
+// "Incorrect type for map entry"). Keep constants module-private; the test in
+// test/entry-exports.test.ts holds this rule.
+const ROUTES = ["/v1/send", "/v1/batch", "/v1/check"] as const;
 export type Route = (typeof ROUTES)[number];
 
 /** Name of the single nonce store instance. */
-export const NONCE_STORE_NAME = "nonces";
+const NONCE_STORE_NAME = "nonces";
 
 /** What a `send_email` binding must look like. */
 export interface MailBinding {

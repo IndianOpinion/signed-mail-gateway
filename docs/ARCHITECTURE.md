@@ -119,11 +119,25 @@ Global functions: `signed_mail_gateway_send_batch()` and
    like), should Cloudflare add one. `provider_code`
    carries the binding's own code, or `E_SEND_FAILED` when it gave none.
    The gateway never invents a Cloudflare-looking code. A documented,
-   specific code (for example `E_SENDER_NOT_VERIFIED`) keeps its own
-   meaning whatever its wording, and every other refusal is a plain
-   `provider_error`. The client classes `sender_not_allowed` as
-   `unavailable`: the message was certainly not sent and the core path may
-   still deliver it. Tested in `worker/test/message.test.ts`.
+   specific code (for example `E_SENDER_DOMAIN_NOT_AVAILABLE`) keeps its
+   own meaning whatever its wording, and every other refusal is a plain
+   `provider_error`.
+   Update, 4 December 2026: the documentation now answers the PRD's
+   question. The error code table describes `E_SENDER_NOT_VERIFIED` as
+   "Sender address not allowed", with the cause "Sender address not in the
+   binding's `allowed_sender_addresses`", and the "Send bindings" page says
+   a send from an address outside that list fails with it. As the PRD asks
+   for a distinct code, it is now mapped to 403 `sender_not_allowed` with
+   `provider_code: "E_SENDER_NOT_VERIFIED"` (it was 424 `provider_error`).
+   The wording rules stay as a fallback. They read the address-masked
+   message at full length (only the reply is cut to 300 characters), so an
+   address cannot cut a sentence short, and they also match exactly "email
+   from <address> not allowed", which is how the local `wrangler dev`
+   simulator (wrangler 4.159.0) refuses a From outside
+   `allowed_sender_addresses`, with no code. Not yet seen against a live
+   binding: confirming the code on a real refusal needs the account. The
+   client classes `sender_not_allowed` as `unavailable`: the message was
+   certainly not sent and the core path may still deliver it. Tested in `worker/test/message.test.ts`.
 2. **The binding is account-level (ruling).** A `send_email` binding is not
    tied to a domain: it can send from any domain onboarded to Email Sending
    on the account, so `SENDERS` may point several domains at one binding
@@ -139,6 +153,15 @@ Global functions: `signed_mail_gateway_send_batch()` and
    the binding; the README and the sample mention it as an extra
    restriction an operator may add, never as the primary control. The
    Worker's domain map and enabled list stay a second line in either case.
+   Update, 5 December 2026: the "Send bindings" page and the error code
+   table (read 5 December 2026) describe the per-binding
+   `allowed_sender_addresses` list as the sender restriction and describe
+   no account-level list in the dashboard. Until that dashboard setting is
+   confirmed, the README presents `allowed_sender_addresses` as the
+   documented control and the sample carries it commented out with a
+   placeholder; the sample binding still has no live sender list, so a
+   deploy of the sample is unchanged. Whether to revise this ruling is the
+   owner's decision.
 3. **Nonce sweep (ruling: Durable Object with an alarm sweep).** The alarm
    is the sweep that keeps the store bounded: it is set on the first claim
    (one `getAlarm()` read per claim), deletes keys older than twice the
