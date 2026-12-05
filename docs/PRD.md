@@ -897,6 +897,7 @@ WordPress functions.
 | T66 Batch where one message fails still returns 200 with `sent` less than `n`; a binding that throws is called once, never retried | 53, 59 |
 | T67 A secret with non-ASCII characters verifies when both sides use its UTF-8 bytes | 97 |
 | T68 A single `to` string with a comma gives 400 `bad_recipient` | 98 |
+| T69 Every runtime named export of the entry module is a function or a class, so `wrangler dev --local` can start (workerd reads each named export as an entrypoint) | section 12.3 |
 
 ### 12.2 WordPress client
 
