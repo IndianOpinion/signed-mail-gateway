@@ -28,6 +28,10 @@ final class ClassifierTest extends TestCase
         yield 'stale_timestamp' => [401, ['ok' => false, 'error' => 'stale_timestamp', 'server_time' => 1], Outcome::RETRY];
         yield 'replay' => [409, ['ok' => false, 'error' => 'replay'], Outcome::RETRY];
         yield 'quota' => [429, $provider('E_DAILY_LIMIT_EXCEEDED'), Outcome::QUOTA];
+        // Codes in Cloudflare's table as read on 5 December 2026: certainly not sent.
+        yield 'sender domain not configured' => [424, $provider('E_SENDER_DOMAIN_NOT_CONFIGURED'), Outcome::UNAVAILABLE];
+        yield 'recipient plan restricted' => [403, $provider('E_RECIPIENT_PLAN_RESTRICTED'), Outcome::UNAVAILABLE];
+        yield 'email sending not ready' => [503, $provider('E_EMAIL_SENDING_NOT_READY'), Outcome::RETRY];
         foreach (
             ['auth_failed' => 401, 'misconfigured' => 503, 'nonce_store_unavailable' => 503, 'domain_unknown' => 403,
                 'domain_disabled' => 403, 'batch_too_large' => 400, 'body_too_large' => 413, 'attachments_unsupported' => 400,

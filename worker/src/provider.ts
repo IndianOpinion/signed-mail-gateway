@@ -1,9 +1,11 @@
 /**
  * Mapping of Cloudflare Email Sending binding errors to gateway replies.
  *
- * Codes are the 21 published for the Workers binding, pinned to the
- * documentation as read on 11 November 2026 and checked again on
- * 13 November 2026 (Email Service, "Workers API", error codes):
+ * Codes are the 24 published for the Workers binding, pinned to the
+ * documentation as read on 11 November 2026, checked again on 13 November
+ * 2026, and read again on 5 December 2026 (page dated 30 November 2026),
+ * which added `E_SENDER_DOMAIN_NOT_CONFIGURED`, `E_EMAIL_SENDING_NOT_READY`
+ * and `E_RECIPIENT_PLAN_RESTRICTED` (Email Service, "Workers API", error codes):
  * https://developers.cloudflare.com/email-service/api/send-emails/workers-api/
  *
  * Read again on 4 December 2026: `E_SENDER_NOT_VERIFIED` is documented as
@@ -35,15 +37,21 @@ export const PROVIDER_STATUS: Readonly<Record<string, number>> = {
   E_HEADERS_TOO_LARGE: 400,
   E_HEADERS_TOO_MANY: 400,
   E_RECIPIENT_NOT_ALLOWED: 403,
+  // Account plan sends only to verified destination addresses. Not the message's fault.
+  E_RECIPIENT_PLAN_RESTRICTED: 403,
   E_CONTENT_TOO_LARGE: 413,
   E_RECIPIENT_SUPPRESSED: 422,
   E_SENDER_NOT_VERIFIED: 403,
   E_SENDER_DOMAIN_NOT_AVAILABLE: 424,
+  // The sender domain's account or zone has no Email Sending set up.
+  E_SENDER_DOMAIN_NOT_CONFIGURED: 424,
   E_ACCOUNT_SUSPENDED: 424,
   E_RATE_LIMIT_EXCEEDED: 429,
   E_DAILY_LIMIT_EXCEEDED: 429,
   E_DELIVERY_FAILED: 502,
   E_INTERNAL_SERVER_ERROR: 503,
+  // Domain onboarding has not finished; the documentation says to retry later.
+  E_EMAIL_SENDING_NOT_READY: 503,
 };
 
 export interface ProviderFailure {
