@@ -34,15 +34,17 @@ ENABLED_DOMAINS = "<mail.your-domain>"
 #   npx wrangler secret put GATEWAY_SECRET_NEXT   (only during a key change)
 
 # The send_email binding is account-level: it is not tied to one domain and
-# can send from any domain onboarded to Email Sending on the account. Which
-# From addresses may send is set by the account holder in the Cloudflare
-# dashboard, not here, so changing the list never needs a redeploy. SENDERS
+# can send from any domain onboarded to Email Sending on the account. SENDERS
 # maps each sender domain to this binding name; several domains may share it.
 #
-# Cloudflare also documents an optional per-binding allowlist in this file
-# (Email Service, "Send bindings", read 13 November 2026). It is a further
-# restriction, not a replacement for the dashboard setting:
-#   allowed_sender_addresses = ["<sender@your-domain>"]
+# Restrict the From addresses here. Cloudflare documents the per-binding
+# allowed_sender_addresses list as the sender restriction (Email Service,
+# "Send bindings", read 5 December 2026): a send from any other address fails
+# with E_SENDER_NOT_VERIFIED, which the gateway reports as 403
+# sender_not_allowed. Without it, a leaked gateway secret can send as any
+# address on the domains in SENDERS. The line is commented out only because
+# the addresses are yours; fill them in and uncomment it before you deploy:
+#   allowed_sender_addresses = ["<news@mail.your-domain>"]
 [[send_email]]
 name = "MAIL_SENDER"
 
