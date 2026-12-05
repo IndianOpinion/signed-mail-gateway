@@ -41,6 +41,10 @@ final class ClassifierTest extends TestCase
         ) {
             yield $code => [$status, ['ok' => false, 'error' => 'provider_error', 'provider_code' => $code], Outcome::UNAVAILABLE];
         }
+        // Codes in Cloudflare's table as read on 5 December 2026: certainly not sent.
+        yield 'sender domain not configured' => [424, $provider('E_SENDER_DOMAIN_NOT_CONFIGURED'), Outcome::UNAVAILABLE];
+        yield 'recipient plan restricted' => [403, $provider('E_RECIPIENT_PLAN_RESTRICTED'), Outcome::UNAVAILABLE];
+        yield 'email sending not ready' => [503, $provider('E_EMAIL_SENDING_NOT_READY'), Outcome::RETRY];
         yield 'internal_error 500' => [500, ['ok' => false, 'error' => 'internal_error'], Outcome::UNKNOWN];
         yield 'delivery failed 502' => [502, ['ok' => false, 'error' => 'provider_error', 'provider_code' => 'E_DELIVERY_FAILED'], Outcome::UNKNOWN];
         yield 'send failed 502' => [502, ['ok' => false, 'error' => 'provider_error', 'provider_code' => 'E_SEND_FAILED'], Outcome::UNKNOWN];

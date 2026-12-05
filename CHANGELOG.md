@@ -6,6 +6,17 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- Three Email Sending error codes that Cloudflare's documentation lists
+  (page dated 30 November 2026) were unknown to the Worker and came back as
+  502 `provider_error`, which the client read as `unknown` (may have been
+  sent, no fallback). They now map by meaning:
+  `E_SENDER_DOMAIN_NOT_CONFIGURED` gives 424 and `unavailable`,
+  `E_RECIPIENT_PLAN_RESTRICTED` gives 403 and `unavailable`, and
+  `E_EMAIL_SENDING_NOT_READY` gives 503 and `retry`. Their wording no
+  longer turns them into `sender_not_allowed`.
+
 ## [0.1.0] - 2026-11-13
 
 ### Added

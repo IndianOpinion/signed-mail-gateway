@@ -50,9 +50,13 @@ final class Classifier
         'E_RATE_LIMIT_EXCEEDED' => Outcome::RETRY,
         'E_SENDER_NOT_VERIFIED' => Outcome::UNAVAILABLE,
         'E_SENDER_DOMAIN_NOT_AVAILABLE' => Outcome::UNAVAILABLE,
+        'E_SENDER_DOMAIN_NOT_CONFIGURED' => Outcome::UNAVAILABLE,
         'E_RECIPIENT_NOT_ALLOWED' => Outcome::UNAVAILABLE,
+        'E_RECIPIENT_PLAN_RESTRICTED' => Outcome::UNAVAILABLE,
         'E_ACCOUNT_SUSPENDED' => Outcome::UNAVAILABLE,
         'E_INTERNAL_SERVER_ERROR' => Outcome::UNAVAILABLE,
+        // Onboarding still in progress: certainly not sent, try later.
+        'E_EMAIL_SENDING_NOT_READY' => Outcome::RETRY,
     ];
 
     /** The class of a code the client itself produced, or of a gateway `error` code. */

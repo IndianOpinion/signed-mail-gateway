@@ -438,14 +438,16 @@ by the single-message path and the batch API.
       other 4xx not listed below. Falling back would send a wrong message
       by another road. Never fall back.
     - `retry`: certainly not sent, try later: 429 with
-      `E_RATE_LIMIT_EXCEEDED`, `stale_timestamp`, `replay`.
+      `E_RATE_LIMIT_EXCEEDED`, `stale_timestamp`, `replay`, and the
+      provider code for email sending not ready (onboarding in progress).
     - `quota`: provider code `E_DAILY_LIMIT_EXCEEDED`.
     - `unavailable`: certainly not sent, the gateway cannot take it:
       `not_configured`, `attachments_unsupported`, `encode_failed`,
       `auth_failed`, `misconfigured`, `nonce_store_unavailable`,
       `domain_unknown`, `domain_disabled`, `batch_too_large`,
       `body_too_large`, provider codes for an unverified sender, an
-      unavailable sender domain, a recipient not allowed, and the
+      unavailable or unconfigured sender domain, a recipient not allowed
+      (by the binding or by the plan), and the
       provider's internal-error code (503); a connection refused or a name
       that did not resolve (the request never left).
     - `unknown`: the request may have reached the gateway and the message
@@ -596,6 +598,11 @@ builder confirms the list against current documentation):
 | 429 | rate limit exceeded, daily limit exceeded (and quota wording, case 41) |
 | 502 | delivery failed, any unknown code, no code |
 | 503 | provider internal error |
+
+Read again on 5 December 2026 (page dated 30 November 2026), the table has
+three more codes: sender domain not configured gives 424, recipient not
+allowed by plan gives 403, and email sending not ready (onboarding in
+progress, retry later) gives 503. See ARCHITECTURE.md, decision 5.
 
 In a batch, these statuses appear per message in `results[i].status`.
 

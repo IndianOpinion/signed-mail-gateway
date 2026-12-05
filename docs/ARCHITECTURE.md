@@ -186,6 +186,21 @@ Global functions: `signed_mail_gateway_send_batch()` and
    codes for "no code" and "a code not safe to echo"; they are not
    Cloudflare's. When Cloudflare changes either list, update both files and
    this date together.
+   Update, 5 December 2026: the error code table (page dated 30 November
+   2026) now lists 24 codes. The three new ones are mapped by what they
+   mean for the message, which was certainly not sent in each case:
+   `E_SENDER_DOMAIN_NOT_CONFIGURED` (the sender domain's account or zone
+   has no Email Sending set up) gives 424 like
+   `E_SENDER_DOMAIN_NOT_AVAILABLE`, and the client classes it
+   `unavailable`; `E_RECIPIENT_PLAN_RESTRICTED` (the plan sends only to
+   verified destination addresses) gives 403 like
+   `E_RECIPIENT_NOT_ALLOWED`, `unavailable`; `E_EMAIL_SENDING_NOT_READY`
+   (domain onboarding not finished, "Retry the send later") gives 503 and
+   the client classes it `retry`. Before this they were unknown codes:
+   502 `provider_error`, which the client read as `unknown` ("may have
+   been sent", no fallback), and their wording could turn them into
+   `sender_not_allowed`. The table is pinned in
+   `worker/test/provider-codes.test.ts`.
 6. **Reading the body under a cap (ruling: an ArrayBuffer under a
    `Content-Length` check with a streaming cap).** A declared
    `Content-Length` over the cap is refused with 413 before a byte is
