@@ -33,7 +33,7 @@ This project came out of the work on indianopinion.org and is written from scrat
 
 ### The Worker
 
-You need a Cloudflare account with Email Sending enabled, at least one sending domain onboarded, and Node 20 or later.
+You need a Cloudflare account with Email Sending enabled, at least one sending domain onboarded, and Node 22.12 or later (the pinned Wrangler and Miniflare need it).
 
 ```sh
 git clone https://github.com/IndianOpinion/signed-mail-gateway.git
