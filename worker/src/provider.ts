@@ -57,9 +57,14 @@ export interface ProviderFailure {
 // harmless, leaking an address is not.
 const ADDRESS_LIKE = /[^\s<>"'(),;:[\]]+@[^\s<>"'(),;:[\]]+/g;
 
+/** Replaces anything that looks like an address with `[address]`, at any length. */
+export function maskAddresses(message: string): string {
+  return message.replace(ADDRESS_LIKE, "[address]");
+}
+
 /** Replaces anything that looks like an address with `[address]` and cuts to 300 characters. */
 export function maskProviderMessage(message: string): string {
-  return Array.from(message.replace(ADDRESS_LIKE, "[address]")).slice(0, MAX_PROVIDER_MESSAGE).join("");
+  return Array.from(maskAddresses(message)).slice(0, MAX_PROVIDER_MESSAGE).join("");
 }
 
 function isDailyLimit(code: string, message: string): boolean {
@@ -99,15 +104,18 @@ function isSenderNotAllowed(code: string, message: string): boolean {
   if (/^E_SENDER_NOT_(ALLOWED|PERMITTED|AUTHORI[SZ]ED)$/.test(code)) {
     return true;
   }
-  // `message` is the masked text, so an address (dots and all) is one token
-  // and cannot cut the phrase short. "email from <address> not allowed" is
-  // how the local `wrangler dev` simulator refuses a From outside
-  // `allowed_sender_addresses` (no code); its recipient refusal reads
-  // "email to <address> not allowed" and does not match.
+  // `message` is the address-masked text at full length (not the 300-character
+  // reply), so an address (dots and all) is one token and cannot cut the phrase
+  // short, and wording late in a long message still counts. The local
+  // `wrangler dev` simulator refuses a From outside `allowed_sender_addresses`
+  // with exactly "email from <address> not allowed" (no code); only that whole
+  // form matches, so a broader sentence that starts "email from" stays a
+  // provider_error. Its recipient refusal, "email to <address> not allowed",
+  // does not match.
   return (
     /allowed_sender_addresses/i.test(message) ||
     /\bsender\b[^.]{0,60}\bnot\s+(allowed|permitted|authori[sz]ed)\b/i.test(message) ||
-    /\bemail\s+from\b[^.]{0,60}\bnot\s+(allowed|permitted|authori[sz]ed)\b/i.test(message)
+    /^\s*email from \[address\] not allowed\.?\s*$/i.test(message)
   );
 }
 
@@ -131,7 +139,7 @@ export function mapProviderError(err: unknown): ProviderFailure {
   if (isDailyLimit(rawCode, rawMessage)) {
     return { status: 429, error: "provider_error", providerCode: DAILY_LIMIT_CODE, message };
   }
-  if (isSenderNotAllowed(rawCode, message)) {
+  if (isSenderNotAllowed(rawCode, maskAddresses(rawMessage))) {
     return {
       status: 403,
       error: "sender_not_allowed",

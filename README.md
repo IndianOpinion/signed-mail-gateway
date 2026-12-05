@@ -72,7 +72,7 @@ With `composer/installers` the package lands in your plugins directory because i
 
 ## Quick start: a worked example
 
-One sending subdomain, `mail.example.org`, with two allowed From addresses set in the Cloudflare dashboard.
+One sending subdomain, `mail.example.org`, with two allowed From addresses listed on the binding.
 
 1. **`worker/wrangler.toml`.** Keep every top-level key above the first table: in TOML a key written after a `[table]` header belongs to that table, so a variable placed below the bindings silently disappears.
 
@@ -92,6 +92,7 @@ One sending subdomain, `mail.example.org`, with two allowed From addresses set i
 
    [[send_email]]
    name = "MAIL_SENDER"
+   allowed_sender_addresses = ["news@mail.example.org", "accounts@mail.example.org"]
 
    [[durable_objects.bindings]]
    name = "NONCE_STORE"
@@ -102,9 +103,9 @@ One sending subdomain, `mail.example.org`, with two allowed From addresses set i
    new_sqlite_classes = ["NonceStore"]
    ```
 
-   **The binding is account-level.** A `send_email` binding is not tied to one domain: it can send from any domain onboarded to Email Sending on the account. **Set the allowed From addresses (here `news@mail.example.org` and `accounts@mail.example.org`) in the Cloudflare dashboard** for the account, not in `wrangler.toml`. Cloudflare then refuses any other address, so even a leaked gateway secret cannot send as an address you did not allow, and changing the list needs no redeploy. The Worker's own domain map and enabled list are a second line, not the only one. Cloudflare also documents an optional per-binding `allowed_sender_addresses = [...]` line in `wrangler.toml` (Email Service, "Send bindings", read 13 November 2026); add it if you want a further restriction, but keep the dashboard setting as the control.
+   **The binding is account-level; restrict its senders on the binding.** A `send_email` binding is not tied to one domain: it can send from any domain onboarded to Email Sending on the account. **List the allowed From addresses in `allowed_sender_addresses` on the binding** (here `news@mail.example.org` and `accounts@mail.example.org`). Cloudflare's documentation (Email Service, "Send bindings" and the Workers API error codes, read 5 December 2026) describes this per-binding list as the sender restriction: "The binding can only send from the addresses listed in this allowlist", and a send from any other address fails with `E_SENDER_NOT_VERIFIED` ("Sender address not allowed"). With the list in place, even a leaked gateway secret cannot send as an address you did not list. Changing the list needs a redeploy. Without it, the Worker's own domain map and enabled list are the only restriction: they limit the domain, not the address, so a leaked secret could send as any local part on every domain in `SENDERS`.
 
-   Cloudflare's documentation (Email Service, "Send bindings" and the Workers API error codes, read 4 December 2026) describes the per-binding `allowed_sender_addresses` list as the sender restriction, and says a send from an address outside it fails with `E_SENDER_NOT_VERIFIED` ("Sender address not allowed"). It does not describe an account-level list of allowed From addresses. Before you rely on the dashboard setting above, check that your account has it, and add `allowed_sender_addresses` to the binding if it does not.
+   The documentation does not describe an account-level list of allowed From addresses in the dashboard. Earlier versions of this README named such a setting as the control; that has not been confirmed. If your account has one, it is an extra line, not a replacement for `allowed_sender_addresses`. The shipped `worker/wrangler.toml` carries the line commented out, because the addresses are yours to fill in.
 
    A refusal for a From that is not allowed comes back as 403 `sender_not_allowed` with `provider_code` set to Cloudflare's code (`E_SENDER_NOT_VERIFIED`). An error with no code or the generic validation code whose wording says the sender is not allowed is reported the same way; that covers the local `wrangler dev` simulator, which enforces `allowed_sender_addresses` and refuses with "email from ... not allowed" and no code. Every other refusal is a plain `provider_error`.
 
@@ -260,7 +261,7 @@ Removing the Worker: `npx wrangler delete` in `worker/` removes the Worker toget
 
 **Why did a message fail without falling back to SMTP?** Its class was `rejected`, `suppressed` or `unknown`. Sending a wrong message, or a message to a suppressed recipient, by another road hurts the domain; after `unknown` the message may already have been delivered.
 
-**Can several sender domains share one binding?** Yes: the binding is account-level and not tied to a domain, so `SENDERS` may point several domains at one binding name. The allowed From addresses for every domain are set in the Cloudflare dashboard.
+**Can several sender domains share one binding?** Yes: the binding is account-level and not tied to a domain, so `SENDERS` may point several domains at one binding name. List the allowed From addresses for every domain in the binding's `allowed_sender_addresses`.
 
 **Can I call the gateway from something that is not WordPress?** Yes. Sign `<timestamp>.<nonce>.<body>` with HMAC-SHA256, send the three headers, and check your code against `test-vectors/v1.json`. See `examples/`.
 
