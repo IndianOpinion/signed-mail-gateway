@@ -24,6 +24,9 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- Client: `wp signed-mail-gateway status` and `check` now refuse unknown
+  flags and extra arguments with a parameter error and exit 1. They have no
+  options, so WP-CLI had no synopsis to check and ignored them (#17).
 - `npx wrangler dev --local` starts again. The entry module exported the
   string `NONCE_STORE_NAME`, and workerd refuses to boot when a named export
   is not a function or a class. It and `ROUTES` are now module-private, and

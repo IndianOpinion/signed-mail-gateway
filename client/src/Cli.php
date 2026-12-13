@@ -39,6 +39,7 @@ final class Cli
      */
     public function status(array $args = [], array $assoc = []): void
     {
+        self::refuseParameters($args, $assoc);
         $config = Config::load();
         \WP_CLI::line('provider:      ' . $config->provider);
         \WP_CLI::line('fallback:      ' . ($config->fallback ? 'on' : 'off'));
@@ -73,6 +74,7 @@ final class Cli
      */
     public function check(array $args = [], array $assoc = []): void
     {
+        self::refuseParameters($args, $assoc);
         $result = ($this->clientFactory)(Config::load())->check();
         if ($result->isSent()) {
             $slot = $result->reply['key_slot'] ?? '';
@@ -128,6 +130,29 @@ final class Cli
     }
 
     /** The URL without any user or password part, which is never printed. */
+    /**
+     * Ends a subcommand that takes nothing when it is given something.
+     * WP-CLI checks parameters only against a synopsis, and a subcommand with
+     * no options has none, so it would ignore a mistyped flag. Worded as
+     * WP-CLI words its own parameter errors.
+     *
+     * @param list<string>          $args
+     * @param array<string, string> $assoc
+     */
+    private static function refuseParameters(array $args, array $assoc): void
+    {
+        $errors = [];
+        foreach (array_keys($assoc) as $name) {
+            $errors[] = sprintf('unknown --%s parameter', $name);
+        }
+        if ($args !== []) {
+            $errors[] = 'Too many positional arguments: ' . implode(' ', $args);
+        }
+        if ($errors !== []) {
+            \WP_CLI::error("Parameter errors:\n " . implode("\n ", $errors));
+        }
+    }
+
     private static function redactUrl(string $url): string
     {
         return preg_replace('#^([a-z][a-z0-9+.-]*://)[^/@]*@#i', '$1[redacted]@', $url) ?? '';
