@@ -36,6 +36,35 @@ final class CliTest extends TestCase
         }
     }
 
+    /** Subcommands without options refuse unknown flags and send no request. */
+    public function testSubcommandsWithoutOptionsRefuseUnknownFlags(): void
+    {
+        $this->configure();
+        $checked = [];
+        foreach ((new \ReflectionClass(\IndianOpinion\SignedMailGateway\Cli::class))->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
+            if ($method->isStatic() || $method->isConstructor() || str_contains((string) $method->getDocComment(), '## OPTIONS')) {
+                continue;
+            }
+            $cases = [
+                [[], ['bogus' => '1'], 'unknown --bogus parameter'],
+                [['extra'], [], 'Too many positional arguments: extra'],
+            ];
+            foreach ($cases as [$args, $assoc, $message]) {
+                try {
+                    $method->invoke($this->plugin->cli(), $args, $assoc);
+                    self::fail($method->getName() . ' accepted ' . $message);
+                } catch (\WpCliExit $e) {
+                    self::assertSame(1, $e->getCode());
+                    self::assertStringContainsString($message, $e->getMessage());
+                }
+            }
+            $checked[] = $method->getName();
+        }
+        sort($checked);
+        self::assertSame(['check', 'status'], $checked);
+        self::assertSame([], \WpStubs::$requests, 'no gateway request was made');
+    }
+
     public function testStatusNeverPrintsTheSecret(): void
     {
         $this->configure();

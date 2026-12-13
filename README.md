@@ -237,6 +237,7 @@ At no step does a correctly configured client fail. **If the secret leaked**, se
 
 - `wp signed-mail-gateway status` prints the provider, fallback, configuration (never the secret), domains, default From, the check result, the key slot and the clock difference.
 - `wp signed-mail-gateway check` exits 0 on success and 1 otherwise. Use it in monitoring.
+- `status` and `check` take no options: an unknown flag or extra argument is a parameter error with exit 1, so a mistyped monitoring command fails loudly.
 - Site Health shows one test, cached for five minutes: good, recommended (clocks differ by more than half the skew) or critical.
 - The Worker logs one JSON line per request with `route`, `outcome`, `code`, `key_slot`, `domain`, recipient count, dropped header count and time. Filter the Workers log stream on `outcome`.
 - The client logs one line per attempt through `error_log()`, prefixed `signed-mail-gateway:`, with the class, code, status, provider id, a keyed hash of the first recipient and the recipient count. Neither side ever logs an address, a subject, a body, a header value, the nonce, the signature or the secret.
